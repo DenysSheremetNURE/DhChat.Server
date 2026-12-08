@@ -1,6 +1,7 @@
-﻿using System.Collections.Concurrent;
-using DhCrypto;
+﻿using DhCrypto;
 using Microsoft.AspNetCore.SignalR;
+using System.Collections.Concurrent;
+using System.Numerics;
 
 namespace DhChat.Server;
 
@@ -8,11 +9,21 @@ public class ChatHub : Hub
 {
     private static readonly ConcurrentDictionary<string, UserInfo> users = new();
 
+    private readonly IConfiguration config;
+
+    public ChatHub(IConfiguration config)
+    {
+        this.config = config;
+    }
+
     public DhParametersDto GetParameters()
     {
-        return new DhParametersDto(
-            DhParameters.DemoQ.ToString(),
-            DhParameters.DemoA.ToString());
+        bool isReal = config["DhMode"] == "Real";
+
+        BigInteger q = isReal ? DhParameters.RealQ : DhParameters.DemoQ;
+        BigInteger a = isReal ? DhParameters.RealA : DhParameters.DemoA;
+
+        return new DhParametersDto(q.ToString(), a.ToString());
     }
 
     public async Task Join(string name, string publicKey)
